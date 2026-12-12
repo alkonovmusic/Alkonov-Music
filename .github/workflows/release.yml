@@ -76,7 +76,7 @@ jobs:
           # lint на релизной сборке часто валит весь apk из-за мелочей: отключаем
           sed -i "0,/^android {/s//android {\n    lint { checkReleaseBuilds false; abortOnError false }/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
-      - name: Иконка для Android (адаптивная, как на ПК: build/android)
+      - name: "Иконка для Android (адаптивная, как на ПК, build/android)"
         run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cp -r build/android/mipmap-* android/app/src/main/res/
