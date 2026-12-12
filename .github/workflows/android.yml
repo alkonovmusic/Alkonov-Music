@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - name: Версия в index.html и веб-папка
         run: |
@@ -37,7 +37,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Сборка apk
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; test ${PIPESTATUS[0]} -eq 0
+        run: chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; test ${PIPESTATUS[0]} -eq 0
         shell: bash
       - name: Лог сборки (если упала)
         if: failure()
