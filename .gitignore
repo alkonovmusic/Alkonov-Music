@@ -1,0 +1,17 @@
+node_modules/
+dist/
+sign.env.bat
+*.pfx
+*.p12
+*.key
+
+sign.env.bat
+apk.build.bat
+apk/
+out/
+
+apk-native/
+
+# локальные папки Android/Capacitor (создаёт cap add android на твоём ПК, в git не нужны)
+android/
+www/

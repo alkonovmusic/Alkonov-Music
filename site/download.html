@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alkonov music — скачать</title>
+<style>
+:root{--bg:#070708;--panel:#101012;--line:rgba(255,255,255,.09);--ink:#f3f3f4;--muted:#8b8b93;--acc:#fff}
+@media (prefers-color-scheme:light){:root{--bg:#f4f4f6;--panel:#fff;--line:rgba(0,0,0,.1);--ink:#111;--muted:#6b6b73;--acc:#111}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:56px 20px 80px}
+.logo{width:72px;height:72px;border-radius:18px;display:block;margin-bottom:20px}
+h1{font-size:34px;margin:0 0 8px;letter-spacing:-.02em}
+.lead{color:var(--muted);margin:0 0 28px}
+.dl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px}
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--acc);color:var(--bg);text-decoration:none;font-weight:700;padding:14px 22px;border-radius:14px}
+.btn:hover{opacity:.9}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.meta{color:var(--muted);font-size:14px;margin:0 0 40px}
+h2{font-size:20px;margin:0 0 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin-bottom:28px}
+.card ul{margin:0;padding-left:20px}
+.card li{margin:6px 0}
+.hint{color:var(--muted);font-size:14px}
+.tag{display:inline-flex;align-items:center;gap:8px;color:var(--muted);border:1px dashed var(--line);padding:13px 18px;border-radius:14px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" alt="" src="{{ICON}}">
+  <h1>Alkonov music</h1>
+  <p class="lead">Плеер для SoundCloud, YouTube Music и Spotify: свои плейлисты, очередь, тексты песен, эквалайзер и мини-плеер.</p>
+  <div class="dl">
+    <a class="btn" href="{{EXE_URL}}">Скачать для Windows</a>
+    {{APK_BUTTON}}
+    <span class="tag">iPhone: через Sideloadly или AltStore</span>
+  </div>
+  <p class="meta">Версия {{VERSION}} · {{DATE}} · один файл, установка не нужна</p>
+  <h2>Что нового в {{VERSION}}</h2>
+  <div class="card"><ul>{{CHANGES}}</ul></div>
+  <h2>Как запустить</h2>
+  <div class="card">
+    <ul>
+      <li>Скачай файл и запусти двойным щелчком. Положить его можно в любую папку.</li>
+      <li>Если Windows пишет «Защитник SmartScreen»: «Подробнее» → «Выполнить в любом случае». Файл не подписан сертификатом.</li>
+      <li>Дальше приложение само предложит обновиться, когда выйдет новая версия.</li>
+    </ul>
+  </div>
+  <h2>iPhone</h2>
+  <div class="card">
+    <ul>
+      <li>Для iPhone приложение ставится файлом .ipa через Sideloadly или AltStore на компьютере. Подойдёт обычный Apple ID.</li>
+      <li>С бесплатным Apple ID подпись действует 7 дней, потом приложение нужно переустановить или обновить подпись теми же программами.</li>
+      <li>Музыка играет при свёрнутом приложении и выключенном экране, кнопки и обложка есть на экране блокировки. Если смахнуть приложение из переключателя задач, iOS остановит звук.</li>
+      <li>На iPhone не используются потоки YouTube Music: треки играют с SoundCloud и других доступных источников.</li>
+    </ul>
+  </div>
+  <p class="hint">Alkonov music</p>
+</main>
+</body>
+</html>

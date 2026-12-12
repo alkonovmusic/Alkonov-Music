@@ -1,0 +1,61 @@
+{
+  "name": "alkonov-music",
+  "version": "2.0.1",
+  "description": "Alkonov music",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win portable",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:linux": "electron-builder --linux AppImage",
+    "publish": "node scripts/publish.js",
+    "sync-version": "node scripts/sync-version.js",
+    "predist:win": "node scripts/sync-version.js",
+    "predist": "node scripts/sync-version.js",
+    "build-apk": "node scripts/build-apk.js",
+    "bump": "node scripts/bump-version.js",
+    "release": "node scripts/release.js",
+    "test": "node tests/run.js",
+    "test:rules": "node tests/rules.js"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "targaryen": "^3.1.0"
+  },
+  "build": {
+    "appId": "app.alkonov.music",
+    "protocols": [
+      {
+        "name": "Alkonov Music",
+        "schemes": [
+          "alkonov"
+        ]
+      }
+    ],
+    "productName": "Alkonov music",
+    "artifactName": "AlkonovMusic-${version}-${os}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "js/**/*",
+      "mini.html",
+      "update.config.json",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png"
+    }
+  }
+}

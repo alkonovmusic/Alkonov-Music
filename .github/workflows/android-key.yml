@@ -1,0 +1,20 @@
+# Один раз: создаёт постоянный ключ подписи apk. Запусти вручную: Actions → Android key → Run workflow.
+# В Artifacts появится файл android-key с keystore.b64 и инструкцией. Скачай, добавь три секрета и удали артефакт.
+# Ключ нужно хранить вечно: потеряешь его, и телефоны перестанут обновляться поверх старой версии.
+name: Android key (создать один раз)
+on: workflow_dispatch
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Создание ключа
+        run: |
+          mkdir out
+          PASS="$(openssl rand -hex 16)"
+          keytool -genkeypair -keystore out/release.jks -alias alkonov -keyalg RSA -keysize 2048 -validity 36500 -storepass "$PASS" -keypass "$PASS" -dname "CN=Alkonov Music"
+          base64 -w0 out/release.jks > out/keystore.b64
+          printf 'Добавь в Settings > Secrets and variables > Actions три секрета:\n  ANDROID_KEYSTORE_BASE64 = содержимое файла keystore.b64\n  ANDROID_KEYSTORE_PASSWORD = %s\n  ANDROID_KEY_ALIAS = alkonov\nПотом удали этот артефакт и сохрани release.jks и пароль в надёжном месте.\n' "$PASS" > out/ИНСТРУКЦИЯ.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: android-key, path: out, retention-days: 1 }

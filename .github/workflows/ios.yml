@@ -1,0 +1,37 @@
+# iPhone: сборка ipa на Mac в облаке GitHub. Обычно запускает ВСЁ.bat сам, можно и вручную: Actions → iOS → Run workflow.
+# Без секретов получается неподписанный ipa. Его ставят через Sideloadly или AltStore (бесплатного Apple ID хватает,
+# но такая подпись живёт 7 дней). Подписанный ipa для своих телефонов нужен Apple Developer (99 $ в год).
+# Секреты для подписанного ipa (Settings → Secrets and variables → Actions):
+#   IOS_P12_BASE64, IOS_P12_PASSWORD       : сертификат Apple Distribution (.p12) в base64 и его пароль
+#   IOS_PROFILE_BASE64, IOS_PROFILE_NAME   : provisioning profile (.mobileprovision) в base64 и его имя
+#   IOS_TEAM_ID                            : Team ID из Apple Developer
+#   IOS_EXPORT_METHOD                      : ad-hoc (для своих телефонов, по умолчанию) или app-store-connect
+name: iOS
+on: workflow_dispatch
+jobs:
+  ios:
+    runs-on: macos-latest
+    env:
+      IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+      IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+      IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+      IOS_PROFILE_NAME: ${{ secrets.IOS_PROFILE_NAME }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      IOS_EXPORT_METHOD: ${{ secrets.IOS_EXPORT_METHOD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Версия, веб-папка, Capacitor и iOS-проект
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          node scripts/sync-version.js
+          mkdir -p www && cp index.html www/ && cp -r js www/
+          npm install --no-save --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
+          npx cap add ios
+          npx cap sync ios
+      - name: Сборка и подпись
+        run: bash scripts/ios-build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: out/*.ipa, if-no-files-found: error }

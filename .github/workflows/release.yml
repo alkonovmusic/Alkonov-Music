@@ -1,0 +1,133 @@
+# Выпуск версии по тегу: собирает exe для Windows и apk для телефона, подписывает и выкладывает на Cloudflare R2.
+#
+# Как выпустить версию:
+#   1. Подними version в package.json (например 1.10.1) и допиши раздел «Что нового в 1.10» в README.md.
+#   2. Закоммить и поставь тег с тем же номером:  git tag v1.10.1  и  git push origin v1.10.1
+#   3. Дальше всё само: Actions → Release. Тег и есть твоё «да, выкладывать для всех».
+#
+# Что нужно один раз (Settings → Secrets and variables → Actions → New repository secret):
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID   : выкладка на R2 (токен с правом Workers R2 Storage: Edit)
+#   CSC_LINK, CSC_KEY_PASSWORD                    : подпись exe (необязательно, см. ПОДПИСЬ.txt). CSC_LINK = .pfx в base64
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS : свой ключ apk (создаются workflow «Android key»; без постоянного ключа apk не обновляется поверх старого)
+# Если хочешь, чтобы перед выкладкой GitHub спрашивал подтверждение: Settings → Environments → production → Required reviewers
+# (на бесплатных приватных репозиториях эта кнопка недоступна, тогда подтверждением остаётся сам тег).
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: # ручной запуск только собирает файлы (Artifacts), на R2 ничего не выкладывает
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v$V" ]]; then
+            echo "Тег $GITHUB_REF_NAME не совпадает с version в package.json ($V). Поправь одно из двух."; exit 1
+          fi
+
+  windows:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - name: Сборка exe (подписывается, если заданы CSC_LINK и CSC_KEY_PASSWORD)
+        run: npx electron-builder --win portable --publish never
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: dist/*.exe, if-no-files-found: error }
+
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      VER: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Версия в index.html и веб-папка
+        run: |
+          node scripts/sync-version.js
+          mkdir -p www && cp index.html www/ && cp -r js www/
+      - name: Capacitor и Android-проект
+        run: |
+          npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @jofr/capacitor-media-session @capacitor/local-notifications@7 @capacitor/app@7
+          npx cap add android
+          npx cap sync android
+          node scripts/android-perms.js
+          IFS=. read MA MI PA <<< "${VER%%-*}"
+          PA=${PA%%[!0-9]*}
+          CODE=$((MA*10000 + MI*100 + PA))
+          sed -i -E "s/versionCode [0-9]+/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$VER\"/" android/app/build.gradle
+          # lint на релизной сборке часто валит весь apk из-за мелочей: отключаем
+          sed -i "0,/^android {/s//android {\n    lint { checkReleaseBuilds false; abortOnError false }/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+      - name: Иконка для Android (адаптивная, как на ПК: build/android)
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          cp -r build/android/mipmap-* android/app/src/main/res/
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Сборка apk
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; test ${PIPESTATUS[0]} -eq 0
+        shell: bash
+      - name: Лог сборки (если упала)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: apk-build-log, path: "${{ runner.temp }}/gradle.log", if-no-files-found: ignore }
+      - name: Подпись apk
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; KS="$RUNNER_TEMP/release.jks"; PASS="$KS_PASS"; ALIAS="${KS_ALIAS:-alkonov}"
+          else
+            # Своего ключа нет: apk подписывается одноразовым. Он ставится на чистый телефон, но поверх старой установки
+            # не обновится (Android требует тот же ключ). Постоянный ключ: запусти Actions → Android key и добавь секреты.
+            echo "::warning::Нет секрета ANDROID_KEYSTORE_BASE64: apk подписан одноразовым ключом, обновление поверх предыдущего не встанет. Запусти workflow Android key."
+            KS="$RUNNER_TEMP/temp.jks"; PASS="$(openssl rand -hex 16)"; ALIAS=alkonov
+            keytool -genkeypair -keystore "$KS" -alias alkonov -keyalg RSA -keysize 2048 -validity 36500 -storepass "$PASS" -keypass "$PASS" -dname "CN=Alkonov Music"
+          fi
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          IN=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          mkdir -p apk
+          "$BT/zipalign" -p -f 4 "$IN" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --ks-key-alias "$ALIAS" --out "apk/alkonov-music-$VER.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "apk/alkonov-music-$VER.apk" | head -3
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: apk/*.apk, if-no-files-found: error }
+
+  publish:
+    needs: [windows, android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: exe, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - name: Выкладка на R2 (версию в тег ты уже подтвердил)
+        run: node scripts/publish.js --yes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
