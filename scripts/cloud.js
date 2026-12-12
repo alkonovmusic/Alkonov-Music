@@ -78,6 +78,11 @@ async function main() {
   const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { quiet: true }).out || 'main';
   if (!run('git', ['push', '-u', 'origin', 'HEAD']).ok) fail('не удалось отправить код на GitHub (если в репозитории чужая история, удали репозиторий на GitHub или выполни в папке: git remote remove origin, и запусти снова)');
 
+  // GitHub запускает workflow_dispatch только из workflow основной ветки репозитория.
+  // Если основная ветка другая, сборка не запустится (HTTP 422), поэтому проверяем заранее.
+  const defBranch = run('gh', ['repo', 'view', '--json', 'defaultBranchRef', '-q', '.defaultBranchRef.name'], { quiet: true }).out;
+  if (defBranch && defBranch !== branch) fail(`основная ветка репозитория на GitHub — "${defBranch}", а код ушёл в "${branch}". Открой на GitHub: Settings → General → Default branch, выбери "${branch}", и запусти ВСЁ.bat снова`);
+
   const latestRun = wf => {
     const r = run('gh', ['run', 'list', '--workflow', wf, '--branch', branch, '--limit', '1', '--json', 'databaseId'], { quiet: true });
     try { return JSON.parse(r.out)[0].databaseId; } catch { return null; }
