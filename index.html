@@ -101,7 +101,7 @@ dialog input{width:100%;border-radius:12px;margin-bottom:14px}
 :root{--ease:cubic-bezier(.22,1,.36,1);--acc:#fff}
 button{transition:background .25s,color .25s,transform .2s var(--ease),opacity .2s}
 button:active{transform:scale(.96)}
-.row{transition:background .25s,transform .2s var(--ease),box-shadow .25s}
+.row{transition:background .25s,transform .2s var(--ease)}
 .row:active{transform:scale(.985)}
 .row.on{box-shadow:inset 0 0 0 1.5px var(--acc)}
 .view.in{animation:vin .5s var(--ease)}
@@ -223,7 +223,7 @@ body.no-sway .lyr .ln{animation:lnIn .9s var(--ease) backwards;animation-delay:c
 /* в режиме текста слева уже есть свои кнопки: нижняя панель оставляет только громкость и инструменты справа */
 body.fo-on:not(.mob) #bar .now,body.fo-on:not(.mob) #bar .mid{opacity:0;pointer-events:none;transition:opacity .35s}
 body:not(.fo-on) #bar .now,body:not(.fo-on) #bar .mid{transition:opacity .35s}
-@keyframes lnIn{from{opacity:0;filter:blur(10px);scale:.94}to{opacity:1;filter:blur(0);scale:1}}
+@keyframes lnIn{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
 @keyframes lnF{0%,100%{translate:0 0;rotate:0deg}25%{translate:4px -3px;rotate:.45deg}50%{translate:-2px 2px;rotate:-.3deg}75%{translate:-4px -2px;rotate:.25deg}}
 @media (prefers-reduced-motion:reduce){.lyr .ln{animation:none}}
 #fo{grid-template-rows:minmax(0,1fr)}
@@ -348,7 +348,7 @@ select.btn option{background:var(--panel);color:var(--ink)}
 }
 
 /* ---- мягкое белое свечение текста (только тёмная тема) и плавная смена текста ---- */
-@keyframes txtIn{from{opacity:0;transform:translateY(6px);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes txtIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .txt-in{animation:txtIn .55s var(--ease) both}
 
 
@@ -748,6 +748,10 @@ button:active{transform:scale(.95)}
 .wcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
 .wcs figure{margin:0;animation:up2 .6s var(--sp) both}.wcs canvas{width:100%;border-radius:18px;display:block;margin-bottom:8px}
 body.no-anim *{animation:none!important;transition:none!important}
+/* телефон: размытие за панелями (backdrop-filter) дорогое, заменяем плотным фоном без него; размытие фона слабее */
+html.mob footer,html.mob .sn,html.mob .pop,html.mob .ctx,html.mob #mnav,html.mob #mfp,html.mob #lyo,html.mob #acm,html.mob .grp,html.mob body.glass footer,html.mob body.glass .sn,html.mob body.glass .pop,html.mob body[data-th] footer{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:color-mix(in srgb,var(--panel,#141417) 96%,transparent)!important}
+html.mob #fo::before{filter:blur(26px) brightness(.45) saturate(1.2)}
+html.mob #mfp .bg{filter:blur(26px) saturate(140%) brightness(.55)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <style>
@@ -2162,7 +2166,8 @@ async function start(t){
       /* трек из SoundCloud тоже может не заиграть: тогда он молча пробует остальные источники */
       if(t.src==='soundcloud')steps=['soundcloud',...steps.filter(p=>p!=='soundcloud')];
       /* эффекты и скорость возможны только на прямом звуке: он идёт первым */
-      if(fxWanted()){const d=directSteps();steps=[...d,...steps.filter(p=>!d.includes(p))]}
+      /* на телефоне прямой поток (VK, Яндекс) первым: он играет в фоне; эффекты тоже требуют прямой звук */
+      if(fxWanted()||BGA){const d=directSteps();steps=[...d,...steps.filter(p=>!d.includes(p))]}
       chain=steps;chainFor=t;
       if(!(BGA&&!hasFx()))preAll(t,steps);
       let ok=false;
@@ -2184,6 +2189,7 @@ async function start(t){
         tried.add(key(t)+p);
         try{await runStep(p,t);ok=true;break}catch(e){elog('index.html:2170',e)}
       }
+      if(ok&&BGA&&mode!=='audio')bgWarnShow('В фоне этот трек остановится: на телефоне он играет внутри приложения. Для фона выбирай трек из VK или Яндекса.');
       if(ok&&fxWanted()&&mode!=='audio')fxBlockedToast();
       if(!ok&&t.src==='spotify'&&CFG.spprev!==false){
         try{await playPreview(t);ok=true;toast('Полный трек не найден, играет фрагмент (30 сек)')}catch(e){elog('index.html:2174',e)}
@@ -2548,28 +2554,32 @@ function vizInit(){
 }
 function drawWave(){
   const cv=document.getElementById('vzc');if(!cv||!document.body.classList.contains('viz-seek'))return;
+  /* когда не играет, канвас очищается один раз, а не каждый кадр */
+  if(!playing||!vz){if(cv._dirty){const g0=cv.getContext('2d');g0.clearRect(0,0,cv.width,cv.height);cv._dirty=false}return}
   const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=h*dpr}
-  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-  if(!playing||!vz)return;
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);cv._dirty=true;
   vz.an.getByteTimeDomainData(vz.tb);
   g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.8)';g.beginPath();
   for(let i=0;i<vz.tb.length;i++){const x=i/(vz.tb.length-1)*w,y=(vz.tb[i]/255)*h;i?g.lineTo(x,y):g.moveTo(x,y)}
   g.stroke();
 }
+let lastBeat='0';
+function setBeat(v){if(v!==lastBeat){lastBeat=v;document.documentElement.style.setProperty('--beat',v)}}
 function vizTick(){
   requestAnimationFrame(vizTick);
+  if(document.hidden)return; /* в фоне страница не рисует */
   drawWave();
-  const root=document.documentElement.style,bars=document.querySelectorAll('#eqz i');
-  if(!playing||!vz){document.body.classList.remove('viz-live');root.setProperty('--beat',0);return}
+  const bars=document.querySelectorAll('#eqz i');
+  if(!playing||!vz){document.body.classList.remove('viz-live');setBeat('0');return}
   if(vz.ac.state==='suspended')vz.ac.resume();
   vz.an.getByteFrequencyData(vz.buf);
   const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=vz.buf[i];return s/((b-a)*255)};
   const lo=band(0,4),m=band(4,16),hi=band(16,48);
-  if(lo+m+hi<0.001){if(++vz.dead>90){document.body.classList.remove('viz-live');root.setProperty('--beat',0);return}}
+  if(lo+m+hi<0.001){if(++vz.dead>90){document.body.classList.remove('viz-live');setBeat('0');return}}
   else vz.dead=0;
   document.body.classList.add('viz-live');
-  bt=Math.max(lo,bt*.88);root.setProperty('--beat',Math.min(1,bt*1.4).toFixed(3));
+  bt=Math.max(lo,bt*.88);setBeat(Math.min(1,bt*1.4).toFixed(2));
   const v=[lo,m,hi,(m+hi)/2];
   bars.forEach((b,i)=>{b.style.transform='scaleY('+Math.max(.18,Math.min(1,v[i]*1.8)).toFixed(2)+')'});
 }
@@ -2852,6 +2862,13 @@ let i18nT=0;new MutationObserver(()=>{clearTimeout(i18nT);i18nT=setTimeout(()=>{
 function setLang(l){LANG=l;try{localStorage.setItem('lang',l)}catch(e){elog('index.html:2837',e)}document.documentElement.lang=l;i18nAll()}
 /* системные уведомления отключены */
 function toast(m){}
+/* предупреждение внутри приложения: показывается 6 секунд и скрывается */
+let bgWarnT=null;
+function bgWarnShow(m){
+  let el=document.getElementById('bgwarn');
+  if(!el){el=document.createElement('div');el.id='bgwarn';el.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9999;background:#1d1d1d;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.35;box-shadow:0 4px 16px rgba(0,0,0,.45);display:none';document.body.appendChild(el)}
+  el.textContent=m;el.style.display='block';clearTimeout(bgWarnT);bgWarnT=setTimeout(()=>{el.style.display='none'},6000);
+}
 
 audio.addEventListener('play',()=>setPlaying(true));
 audio.addEventListener('pause',()=>setPlaying(false));
