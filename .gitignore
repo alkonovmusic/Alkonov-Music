@@ -12,6 +12,6 @@ out/
 
 apk-native/
 
-# локальные папки Android/Capacitor (создаёт cap add android на твоём ПК, в git не нужны)
-android/
-www/
+# локальные папки Android/Capacitor в корне (создаёт cap add android и sync на ПК и в CI, в git не нужны)
+/android/
+/www/
