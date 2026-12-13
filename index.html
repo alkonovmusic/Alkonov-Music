@@ -21,7 +21,7 @@ header{flex:none;height:56px;display:flex;align-items:center;justify-content:spa
 header nav{z-index:3}
 body.mac header{padding:0 20px 0 84px}
 header button,header input{-webkit-app-region:no-drag}
-.logo{width:26px;height:26px;fill:#fff}
+.logo{width:32px;height:32px;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 header nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px}
 .nv,.gear{width:44px;height:40px;border:0;border-radius:12px;background:none;color:var(--muted);display:grid;place-items:center}
 .nv svg,.gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -748,10 +748,6 @@ button:active{transform:scale(.95)}
 .wcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
 .wcs figure{margin:0;animation:up2 .6s var(--sp) both}.wcs canvas{width:100%;border-radius:18px;display:block;margin-bottom:8px}
 body.no-anim *{animation:none!important;transition:none!important}
-/* телефон: размытие за панелями (backdrop-filter) дорогое, заменяем плотным фоном без него; размытие фона слабее */
-html.mob footer,html.mob .sn,html.mob .pop,html.mob .ctx,html.mob #mnav,html.mob #mfp,html.mob #lyo,html.mob #acm,html.mob .grp,html.mob body.glass footer,html.mob body.glass .sn,html.mob body.glass .pop,html.mob body[data-th] footer{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:color-mix(in srgb,var(--panel,#141417) 96%,transparent)!important}
-html.mob #fo::before{filter:blur(26px) brightness(.45) saturate(1.2)}
-html.mob #mfp .bg{filter:blur(26px) saturate(140%) brightness(.55)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <style>
@@ -816,7 +812,56 @@ body.mac-btn #macb{display:flex}
 <div id="amb"></div>
 <canvas id="dots" aria-hidden="true"></canvas>
 <header>
-  <div class="brandwrap"><svg class="logo" viewBox="0 0 26 26"><path d="M3 5h17a3 3 0 0 1 0 6H8zM6 15h14a3 3 0 0 1 0 6H3z"/></svg><span class="brand-t">Alkonov music</span></div>
+  <div class="brandwrap"><svg class="logo" viewBox="150 150 724 724" aria-hidden="true">
+  <defs>
+    <linearGradient id="hl-bgG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b2b7a"/><stop offset=".5" stop-color="#15183a"/><stop offset="1" stop-color="#05060d"/>
+    </linearGradient>
+    <radialGradient id="hl-glow" cx=".3" cy=".22" r=".7">
+      <stop offset="0" stop-color="#7aa7ff" stop-opacity=".55"/><stop offset="1" stop-color="#7aa7ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hl-tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".08"/><stop offset="1" stop-color="#ffffff" stop-opacity=".14"/>
+    </linearGradient>
+    <linearGradient id="hl-noteFace" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#d9e6ff"/><stop offset="1" stop-color="#6f8fff"/>
+    </linearGradient>
+    <linearGradient id="hl-noteSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a4cb8"/><stop offset="1" stop-color="#1a2262"/>
+    </linearGradient>
+    <linearGradient id="hl-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".1"/><stop offset="1" stop-color="#ffffff" stop-opacity=".6"/>
+    </linearGradient>
+    <filter id="hl-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="hl-drop" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+    <clipPath id="hl-tileClip"><rect x="150" y="150" width="724" height="724" rx="190"/></clipPath>
+  </defs>
+  
+  
+  <!-- стеклянная плитка -->
+  <g filter="url(#hl-drop)"><rect x="150" y="150" width="724" height="724" rx="190" fill="url(#hl-tile)"/></g>
+  <rect x="150" y="150" width="724" height="724" rx="190" fill="none" stroke="url(#hl-rim)" stroke-width="6"/>
+  <!-- блик сверху внутри плитки -->
+  <ellipse cx="512" cy="230" rx="330" ry="120" fill="#fff" opacity=".22" clip-path="url(#hl-tileClip)" filter="url(#hl-soft)"/>
+  <!-- нота: объём (тень вниз) -->
+  <g transform="translate(0,26)" fill="url(#hl-noteSide)">
+    <ellipse cx="418" cy="700" rx="118" ry="88" transform="rotate(-18 418 700)"/>
+    <rect x="536" y="290" width="74" height="420" rx="14"/>
+    <path d="M610 290 C 700 330, 740 390, 720 470 C 700 430, 670 410, 610 395 Z"/>
+  </g>
+  <!-- нота: лицевая сторона -->
+  <g fill="url(#hl-noteFace)">
+    <ellipse cx="418" cy="700" rx="118" ry="88" transform="rotate(-18 418 700)"/>
+    <rect x="536" y="290" width="74" height="420" rx="14"/>
+    <path d="M610 290 C 700 330, 740 390, 720 470 C 700 430, 670 410, 610 395 Z"/>
+  </g>
+  <!-- блики на ноте -->
+  <ellipse cx="392" cy="672" rx="44" ry="18" transform="rotate(-18 392 672)" fill="#fff" opacity=".85"/>
+  <rect x="552" y="310" width="16" height="360" rx="8" fill="#fff" opacity=".7"/>
+  <path d="M628 318 C 690 350, 712 392, 700 430" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" opacity=".6"/>
+</svg><span class="brand-t">Alkonov music</span></div>
   <nav>
     <button class="nv" data-v="home" aria-label="Главная"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></button>
     <button class="nv" data-v="search" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -1307,6 +1352,7 @@ const saveCfg=()=>{
   store.set('cfg',rest);
   try{localStorage.setItem('cfg_wall',JSON.stringify(wall||''))}catch(e){elog('index.html:1290',e)}
 };
+if(!CFG.glassV){CFG.glassV=2;CFG.glass=true;saveCfg()} /* стеклянный вид по умолчанию, сохраняем один раз */
 if(CFG.sfx===undefined)CFG.sfx=true;
 if(!CFG.chartCc)CFG.chartCc='RU';
 if(!CFG.dotMode)CFG.dotMode='pulse';
@@ -3872,6 +3918,63 @@ html.mob .stabs button{flex:none;min-height:40px;padding:0 16px;border-radius:99
 html.mob .stabs button.on{background:var(--ink);color:var(--bg)}
 html.mob .set,html.mob .grp,html.mob .srow{min-width:0;max-width:100%}
 html.mob .srow>div{min-width:0}
+
+/* ===== Стеклянный интерфейс ===== */
+:root{--gl-bg:rgba(255,255,255,.10);--gl-bd:rgba(255,255,255,.20);--gl-hi:rgba(255,255,255,.42);--gl-blur:28px;--gl-sat:190%}
+html.mob{--gl-blur:18px;--gl-sat:170%}
+body[data-th]:not([data-th=light]):not([data-th=amoled]){background-color:var(--bg);background-image:radial-gradient(70% 55% at 12% 8%,rgba(96,84,220,.55),transparent 62%),radial-gradient(60% 50% at 92% 28%,rgba(20,150,190,.42),transparent 64%),radial-gradient(70% 60% at 50% 102%,rgba(190,50,120,.38),transparent 65%);background-attachment:fixed}
+body[data-th=light]{background-image:radial-gradient(70% 55% at 12% 8%,rgba(150,160,255,.55),transparent 62%),radial-gradient(60% 50% at 92% 28%,rgba(120,220,255,.45),transparent 64%),radial-gradient(70% 60% at 50% 102%,rgba(255,170,210,.42),transparent 65%);background-attachment:fixed}
+
+/* крупные поверхности: панель, навигация, карточки, всплывающие окна */
+footer,#mnav,header,.sn,.pop,.grp{
+  background:linear-gradient(145deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12)) !important;
+  -webkit-backdrop-filter:blur(var(--gl-blur)) saturate(var(--gl-sat)) brightness(1.08) !important;
+  backdrop-filter:blur(var(--gl-blur)) saturate(var(--gl-sat)) brightness(1.08) !important;
+  border:1px solid var(--gl-bd) !important;
+  box-shadow:inset 0 1px 0 var(--gl-hi),inset 0 -1px 0 rgba(255,255,255,.06),0 14px 40px rgba(0,0,0,.38) !important;
+}
+footer{border-radius:28px 28px 0 0}
+#mnav{border-radius:26px 26px 0 0}
+.grp{border-radius:28px !important}
+.pop{border-radius:26px !important}
+.sn{border-radius:0 28px 28px 0}
+
+/* полупрозрачный фон за полноэкранными окнами: размытие без тяжёлой панели */
+#acm,#lyo,#mfp{-webkit-backdrop-filter:blur(calc(var(--gl-blur) * .8)) saturate(160%);backdrop-filter:blur(calc(var(--gl-blur) * .8)) saturate(160%)}
+
+/* кнопки и поля ввода: стеклянные, но не белый «главный» */
+.btn:not(.pri),.pills button:not(.on){
+  background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06)) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);
+  border:1px solid rgba(255,255,255,.18) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.25);
+}
+.btn.pri{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 22px rgba(0,0,0,.3)}
+.pills button.on{background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.25)) !important;color:#0b0b10 !important;box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(0,0,0,.25)}
+input[type=text],input[type=search],input[type=email],input[type=password],input[type=url],input:not([type]),textarea{
+  background:rgba(255,255,255,.08) !important;border:1px solid rgba(255,255,255,.16) !important;border-radius:16px !important;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+
+/* строки списков: тонкое стекло без размытия (их много, так быстрее) */
+.row{background:rgba(255,255,255,.035);border-radius:18px;border:1px solid rgba(255,255,255,.05)}
+.row:hover{background:rgba(255,255,255,.08)}
+
+/* светлая тема: стекло светлое, текст тёмный */
+body[data-th=light] footer,body[data-th=light] #mnav,body[data-th=light] header,body[data-th=light] .sn,body[data-th=light] .pop,body[data-th=light] .grp{
+  background:linear-gradient(145deg,rgba(255,255,255,.80),rgba(255,255,255,.45)) !important;border-color:rgba(255,255,255,.9) !important;
+  box-shadow:inset 0 1px 0 #fff,0 14px 40px rgba(60,60,110,.18) !important}
+body[data-th=light] .btn:not(.pri),body[data-th=light] .pills button:not(.on){background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.5)) !important;border-color:rgba(255,255,255,.9) !important;color:#111}
+body[data-th=light] .row{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.8)}
+
+/* тёмный режим «Амолед» остаётся чёрным, но стекло всё равно видно по краям */
+body[data-th=amoled] footer,body[data-th=amoled] #mnav,body[data-th=amoled] .grp{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.02)) !important}
+
+/* полноэкранный плеер: цветное стекло вместо плоского фона */
+#mfp{background:radial-gradient(80% 50% at 20% 10%,rgba(96,84,220,.45),transparent 65%),radial-gradient(70% 50% at 90% 85%,rgba(190,50,120,.36),transparent 65%),var(--bg) !important}
+/* обложка: стеклянная рамка и объём */
+.mc .cov,#mfp .cov,#pp .cov{border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 24px 60px rgba(0,0,0,.5) !important}
+/* обложка и плеер: мягкое свечение и объём */
+#pp{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 30px rgba(0,0,0,.4)}
 </style>
 <script id="mob-2.0-js" src="js/mobile.js"></script>
 <script src="js/extras.js"></script>
