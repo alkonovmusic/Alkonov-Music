@@ -1,6 +1,6 @@
 {
   "name": "alkonov-music",
-  "version": "2.0.1",
+  "version": "2.4.0",
   "description": "Alkonov music",
   "main": "main.js",
   "scripts": {
@@ -22,7 +22,8 @@
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
-    "targaryen": "^3.1.0"
+    "targaryen": "^3.1.0",
+    "wrangler": "^4.173.1"
   },
   "build": {
     "appId": "app.alkonov.music",

@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm, cache-dependency-path: package-lock.json }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - name: Версия в index.html и веб-папка
@@ -19,7 +19,7 @@ jobs:
           mkdir -p www && cp index.html www/ && cp -r js www/
       - name: Capacitor и Android-проект
         run: |
-          npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @jofr/capacitor-media-session @capacitor/local-notifications@7 @capacitor/app@7
+          npm install --no-save --no-audit --no-fund --prefer-offline --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @jofr/capacitor-media-session @capacitor/local-notifications@7 @capacitor/app@7
           npx cap add android
           npx cap sync android
           node scripts/android-perms.js
@@ -34,6 +34,9 @@ jobs:
         run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cp -r build/android/mipmap-* android/app/src/main/res/
+      - name: Ускорение Gradle (параллельно, кэш сборки)
+        run: |
+          printf 'org.gradle.parallel=true\norg.gradle.caching=true\norg.gradle.jvmargs=-Xmx3g\n' >> android/gradle.properties
       - uses: gradle/actions/setup-gradle@v4
       - name: Сборка apk
         working-directory: android

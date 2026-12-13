@@ -87,9 +87,12 @@ function ask(q) {
   return new Promise(res => rl.question(q, a => { rl.close(); res(a.trim().toLowerCase()); }));
 }
 
+// wrangler стоит в зависимостях проекта: берём его из node_modules, без npx (npx каждый раз проверял и качал его заново)
+const wranglerBin = path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'wrangler.cmd' : 'wrangler');
 function put(file, key, type) {
+  const cmd = fs.existsSync(wranglerBin) ? `"${wranglerBin}"` : 'npx wrangler';
   console.log('Загружаю ' + key + ' …');
-  execSync(`npx wrangler r2 object put ${BUCKET}/${key} --file "${file}" --content-type "${type}" --remote`, { stdio: 'inherit', cwd: root });
+  execSync(`${cmd} r2 object put ${BUCKET}/${key} --file "${file}" --content-type "${type}" --remote`, { stdio: 'inherit', cwd: root });
 }
 
 (async () => {
@@ -167,6 +170,7 @@ function put(file, key, type) {
     apk: apkUrl,
     apkVersion,
     apkSize,
+    publishedAt: new Date().toISOString(), // момент выкладки: сайт покажет дату и время
     notes: releaseNotes()
   };
   const mName = BETA ? 'update-beta.json' : 'update.json';
@@ -186,7 +190,7 @@ function put(file, key, type) {
   }
   const iconPath = path.join(root, 'build', 'icon.png');
   const icon = fs.existsSync(iconPath) ? 'data:image/png;base64,' + fs.readFileSync(iconPath).toString('base64') : '';
-  const date = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const apkLabel = 'Скачать для Android' + (apkVersion && apkVersion !== pkg.version ? ` (версия ${apkVersion})` : '');
   const page = fs.readFileSync(path.join(root, 'site', 'download.html'), 'utf8')
     .replace(/{{VERSION}}/g, pkg.version)
