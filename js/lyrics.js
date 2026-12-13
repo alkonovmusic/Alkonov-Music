@@ -239,7 +239,22 @@ function lyrTick(sec){
   const box=$('#lyr');
   [...box.children].forEach((e,j)=>e.classList.toggle('on',j===i));
   const e=box.children[i];
-  if(e)box.scrollTo({top:e.offsetTop-box.clientHeight/2+e.offsetHeight/2,behavior:'smooth'});
+  if(e)lyScroll(box,e.offsetTop-box.clientHeight/2+e.offsetHeight/2);
+}
+/* собственная плавная прокрутка: ease-in-out по времени, а не короткий «рывок» встроенного smooth */
+function lyScroll(box,to){
+  const from=box.scrollTop,d=to-from;
+  cancelAnimationFrame(box.__ly);
+  if(Math.abs(d)<1)return;
+  if(document.hidden||(typeof CFG!=='undefined'&&CFG.anim===false)){box.scrollTop=to;return}
+  const t0=performance.now(),dur=Math.min(950,380+Math.abs(d)*.55);
+  const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  const step=t=>{
+    const k=Math.min(1,(t-t0)/dur);
+    box.scrollTop=from+d*ease(k);
+    if(k<1)box.__ly=requestAnimationFrame(step);
+  };
+  box.__ly=requestAnimationFrame(step);
 }
 
 /* ---------- «Не тот текст»: перебор других вариантов ---------- */

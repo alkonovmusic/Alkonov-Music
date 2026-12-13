@@ -1,6 +1,6 @@
 {
   "name": "alkonov-music",
-  "version": "2.5.0",
+  "version": "2.4.0",
   "description": "Alkonov music",
   "main": "main.js",
   "scripts": {
