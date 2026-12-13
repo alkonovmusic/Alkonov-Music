@@ -1261,7 +1261,7 @@ async function vkSearch(q,n=20){
 const betaActive=()=>!!CFG.beta&&(!premOn()||isPrem());
 function betaSync(){try{window.native&&window.native.beta&&window.native.beta(betaActive())}catch(e){elog('index.html:1146',e)}}
 setTimeout(betaSync,2500);
-const WEB_V='2.3.0';
+const WEB_V='3.0.0';
 const UPD_BASE='https://pub-60372146df6646239faa1c04dcc363d2.r2.dev';
 /* сравнение версий вида 2.0.1: >0 если x новее y */
 const verCmp=(x,y)=>{const a=String(x).split('.').map(Number),b=String(y).split('.').map(Number);let d=0;for(let i=0;i<Math.max(a.length,b.length)&&!d;i++)d=(a[i]||0)-(b[i]||0);return d};

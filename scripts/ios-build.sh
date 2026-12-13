@@ -12,7 +12,7 @@ METHOD="${IOS_EXPORT_METHOD:-ad-hoc}"
 cd "$GITHUB_WORKSPACE/ios/App"
 
 # иконка 1024×1024 и номер версии
-sips -z 1024 1024 "$GITHUB_WORKSPACE/build/icon.png" --out App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png >/dev/null
+sips -z 1024 1024 "$GITHUB_WORKSPACE/build/ios-icon.png" --out App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png >/dev/null
 IFS=. read -r MA MI PA <<< "$VER"
 BUILD=$((MA*10000 + MI*100 + PA))
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VER" App/Info.plist

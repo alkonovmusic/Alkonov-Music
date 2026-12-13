@@ -1,4 +1,5 @@
-// Поднимает номер версии перед сборкой: 1.12.0 → 1.13.0 (следующая минорная).
+// Поднимает номер версии перед сборкой внутри ветки 3.0: 3.0.0 → 3.0.1 → 3.0.2 (только патч).
+// Ветка 3.0 остаётся до тех пор, пока ты сам не поменяешь major/minor в package.json.
 // Запускается из «ВСЁ.bat», поэтому exe, apk и страница скачивания получают один и тот же номер.
 // Если раздела «Что нового в X.Y» в README.md ещё нет, добавляет заготовку, чтобы у пользователей был текст обновления.
 // Без поднятия (например, для повторной сборки той же версии): NO_BUMP=1 npm run bump
@@ -13,8 +14,8 @@ if (process.env.NO_BUMP) {
   console.log('Версия остаётся ' + pkg.version);
   process.exit(0);
 }
-const [major, minor] = pkg.version.split('.').map(Number);
-const next = `${major}.${minor + 1}.0`;
+const [major, minor, patch] = pkg.version.split('.').map(n => parseInt(n, 10) || 0);
+const next = `${major}.${minor}.${patch + 1}`;
 pkg.version = next;
 fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
 

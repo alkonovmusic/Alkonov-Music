@@ -132,6 +132,28 @@ public class AlkPlayerPlugin extends Plugin {
     });
   }
 
+  /** Пока приложение свёрнуто, WebView не должен засыпать: иначе очередь не пополняется и играет один-два трека. */
+  @Override
+  protected void handleOnPause() {
+    super.handleOnPause();
+    keepAwake();
+  }
+
+  @Override
+  protected void handleOnStop() {
+    super.handleOnStop();
+    keepAwake();
+  }
+
+  private void keepAwake() {
+    final Runnable r = () -> {
+      try { getBridge().getWebView().resumeTimers(); } catch (Throwable e) { }
+    };
+    ui.post(r);
+    ui.postDelayed(r, 400);
+    ui.postDelayed(r, 1500);
+  }
+
   @PluginMethod
   public void load(PluginCall call) {
     final JSONObject data = call.getData();
@@ -268,11 +290,34 @@ public class AlkPlayerPlugin extends Plugin {
     });
   }
 
+  /** Плавное затухание в конце и нарастание в начале трека (мс), 0 = выкл. */
+  @PluginMethod
+  public void setFade(PluginCall call) {
+    Integer ms = call.getInt("ms", 0);
+    PlaybackService.fadeMs = ms == null ? 0 : Math.max(0, ms);
+    call.resolve();
+  }
+
+  /** Пропуск длинной тишины внутри трека. */
+  @PluginMethod
+  public void setSkipSilence(PluginCall call) {
+    final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+    PlaybackService.skipSilence = on;
+    ui.post(() -> {
+      try {
+        ExoPlayer p = PlaybackService.exo;
+        if (p != null) p.setSkipSilenceEnabled(on);
+      } catch (Throwable e) { }
+      call.resolve();
+    });
+  }
+
   @PluginMethod
   public void setVolume(PluginCall call) {
     final float v = call.getFloat("v", 1f);
     ui.post(() -> {
       ExoPlayer p = PlaybackService.exo;
+      PlaybackService.baseVol = Math.max(0f, Math.min(1f, v));
       if (p != null) p.setVolume(Math.max(0f, Math.min(1f, v)));
       call.resolve();
     });

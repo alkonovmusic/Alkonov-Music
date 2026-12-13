@@ -8,7 +8,7 @@ const I={play:'M8 5v14l11-7z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',next:'M16 5h2v1
  shf:'M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z',
  rpt:'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z',down:'M6 9l6 6 6-6',q:'M4 6h12v2H4zM4 11h12v2H4zM4 16h7v2H4zM15 15v6l5-3z',
  heart:'M12 21s-7.5-4.6-9.6-9.2C1 8.4 2.9 5 6.3 5c2 0 3.5 1.1 4.2 2.4h3C14.2 6.1 15.700 5 17.700 5c3.400 0 5.300 3.400 3.900 6.800C19.500 16.400 12 21 12 21z',
- lyr:'M5 5h14v3h-5.5v11h-3V8H5z',more:'M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 7a2 2 0 1 0 0-4 2 2 0 0 0 0-4z'};
+ lyr:'M5 5h14v3h-5.5v11h-3V8H5z',dis:'M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z',more:'M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 7a2 2 0 1 0 0-4 2 2 0 0 0 0-4z'};
 const fill=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 
 /* ---------- маленькое уведомление внизу ---------- */
@@ -33,15 +33,30 @@ mfp.innerHTML=`<div class="bg" id="mfbg"></div><div class="mh"><button id="mfx" 
 <div class="mc"><div id="mfc"></div></div><div class="mt"><b id="mft"></b><span id="mfa"></span></div>
 <div class="ms"><input type="range" id="mfs" min="0" max="1000" value="0" aria-label="Перемотка"><div><span id="mfcu">0:00</span><span id="mfd">0:00</span></div></div>
 <div class="mb"><button id="mshf" aria-label="Перемешать">${fill(I.shf)}</button><button id="mprev" aria-label="Предыдущий">${fill(I.prev)}</button><button class="pl" id="mpp" aria-label="Пауза">${fill(I.play)}</button><button id="mnext" aria-label="Следующий">${fill(I.next)}</button><button id="mrpt" aria-label="Повтор">${fill(I.rpt)}</button></div>
-<div class="mx"><button id="mfv" aria-label="В избранное">${fill(I.heart)}</button><button id="mfl" aria-label="Текст песни">${fill(I.lyr)}</button></div>`;
+<div class="mx"><button id="mfv" aria-label="В избранное">${fill(I.heart)}</button><button id="mfl" aria-label="Текст песни">${fill(I.lyr)}</button><button id="mfd" aria-label="Не нравится">${fill(I.dis)}</button></div>`;
 document.body.appendChild(mfp);
 const g=id=>document.getElementById(id);
-function openMfp(){if(!cur)return;mfp.classList.add('open');document.body.classList.add('mfp-on');sync(true)}
-function closeMfp(){mfp.classList.remove('open');document.body.classList.remove('mfp-on');mfp.style.transform=''}
+function openMfp(){if(!cur)return;
+  const pc=document.getElementById('pc'),c=g('mfc'),r1=pc&&pc.getBoundingClientRect();
+  mfp.style.transition='';mfp.style.transform='';
+  mfp.classList.add('open');document.body.classList.add('mfp-on');sync(true);
+  /* обложка «перелетает» из мини-плеера на своё место */
+  if(r1&&r1.width>8&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+    const r2=c.getBoundingClientRect();
+    if(r2.width>8){
+      c.style.transition='none';c.style.transformOrigin='0 0';
+      c.style.transform=`translate(${r1.left-r2.left}px,${r1.top-r2.top}px) scale(${r1.width/r2.width})`;
+      void c.offsetWidth;
+      c.style.transition='transform .65s cubic-bezier(.22,1,.36,1)';c.style.transform='';
+      setTimeout(()=>{c.style.transition='';c.style.transformOrigin=''},700)}}}
+function closeMfp(){mfp.classList.remove('open');document.body.classList.remove('mfp-on');
+  mfp.style.transition='transform .45s cubic-bezier(.22,1,.36,1),opacity .35s,visibility 0s .45s';mfp.style.transform='translateY(12%)';
+  setTimeout(()=>{if(!mfp.classList.contains('open')){mfp.style.transition='';mfp.style.transform=''}},480)}
 g('mfx').onclick=closeMfp;g('mfq').onclick=()=>$('#qb').click();
 g('mpp').onclick=()=>$('#pp').click();g('mprev').onclick=()=>$('#prev').click();g('mnext').onclick=()=>$('#next').click();
 g('mshf').onclick=()=>$('#shf').click();g('mrpt').onclick=()=>$('#rpt').click();g('mfv').onclick=()=>$('#fav').click();
 g('mfl').onclick=()=>{try{openFO(true)}catch(e){elog('mobile.js:44',e)}};
+g('mfd').onclick=()=>{if(!cur)return;try{hideTrack(cur)}catch(e){elog('mobile.js:dis',e)}$('#next').click()};
 let seeking=false;const mfs=g('mfs'),bs=()=>$('#seek');
 mfs.addEventListener('input',()=>{seeking=true;const s=bs();s.value=mfs.value;s.dispatchEvent(new Event('input',{bubbles:true}))});
 mfs.addEventListener('change',()=>{const s=bs();s.value=mfs.value;s.dispatchEvent(new Event('change',{bubbles:true}));seeking=false});
@@ -158,6 +173,55 @@ new MutationObserver(ms=>{for(const m of ms){
  .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','src']});
 addMk(document);scan(document.body);
 
+/* ---------- 3.0: плавность на телефоне (Android и iPhone) ---------- */
+(function(){
+const st=document.createElement('style');st.id='m30';
+let d='';for(let i=1;i<=12;i++)d+=`html.mob .view.in .row:nth-child(${i}){animation-delay:${.04+i*.035}s}`;
+st.textContent=`
+html.mob{--m-e:cubic-bezier(.22,1,.36,1);--m-s:cubic-bezier(.34,1.45,.64,1)}
+html.mob,html.mob body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html.mob #page,html.mob .view,html.mob #qbody{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+html.mob button,html.mob .row,html.mob .rc,html.mob .cc,html.mob .pill{transition:transform .4s var(--m-e),opacity .3s,background-color .3s,box-shadow .4s}
+html.mob button:active,html.mob .row:active,html.mob .rc:active,html.mob .cc:active{transform:scale(.94);transition-duration:.1s}
+html.mob #mnav button.on svg{animation:m30pop .6s var(--m-s)}
+html.mob #mnav button span{transition:opacity .3s}
+html.mob #mnav button:not(.on) span{opacity:.75}
+@keyframes m30pop{0%{transform:scale(.7) translateY(5px)}60%{transform:scale(1.16)}100%{transform:none}}
+@keyframes m30up{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes m30t{from{opacity:0;transform:scale(.9);filter:blur(12px)}to{opacity:1;transform:none;filter:none}}
+@keyframes m30tx{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+html.mob .view.in .row{animation:m30up .6s var(--m-e) both}
+${d}
+html.mob #mfp{transform:none;opacity:0;transition:opacity .4s var(--m-e),visibility 0s .4s}
+html.mob #mfp.open{opacity:1;transition:opacity .45s var(--m-e),visibility 0s}
+html.mob #mfp .mt,html.mob #mfp .ms,html.mob #mfp .mb,html.mob #mfp .mx{opacity:0;transform:translateY(28px);transition:opacity .3s,transform .3s}
+html.mob #mfp.open .mt,html.mob #mfp.open .ms,html.mob #mfp.open .mb,html.mob #mfp.open .mx{opacity:1;transform:none;transition:opacity .6s var(--m-e),transform .75s var(--m-e)}
+html.mob #mfp.open .mt{transition-delay:.06s}html.mob #mfp.open .ms{transition-delay:.11s}html.mob #mfp.open .mb{transition-delay:.16s}html.mob #mfp.open .mx{transition-delay:.21s}
+html.mob #mfp #mfc{transition:transform .5s var(--m-e),box-shadow .5s}
+html.mob #mfp #mfc.m30t{animation:m30t .65s var(--m-e)}
+html.mob #mfp .mt.m30t{animation:m30tx .55s var(--m-e)}
+html.mob #mtoast{transition:opacity .4s var(--m-e),transform .5s var(--m-s)}
+html.mob #mfp .ms input{transition:height .2s}
+html.mob #mfp{background:radial-gradient(85% 55% at 50% -5%,color-mix(in srgb,var(--amb) 75%,#000),transparent 72%),radial-gradient(70% 45% at 100% 100%,color-mix(in srgb,var(--amb) 45%,#000),transparent 70%),var(--bg) !important}
+html.mob .row{content-visibility:auto;contain-intrinsic-size:auto 76px}
+html.mob #mfp .mx{gap:6px}
+html.mob #mfp #mfc{border-radius:32px}html.mob .cov,html.mob .cc,html.mob .ci{border-radius:18px}html.mob .pop,html.mob #mupd .sh,html.mob .grp,html.mob .st-card{border-radius:28px}html.mob .btn,html.mob .pill{border-radius:99px}html.mob #mnav{border-radius:28px 28px 0 0}html.mob #mtoast{border-radius:99px}html.mob input[type=text],html.mob input[type=search],html.mob input:not([type]){border-radius:99px}
+html.mob p.st.sk{font-size:0;color:transparent;height:260px;margin:10px 0;border-radius:18px;overflow:hidden;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.13) 50%,transparent 70%) 150% 0/250% 100% no-repeat,repeating-linear-gradient(to bottom,rgba(255,255,255,.07) 0 56px,transparent 56px 72px);animation:m30sh 1.4s linear infinite}
+@keyframes m30sh{from{background-position:150% 0,0 0}to{background-position:-50% 0,0 0}}
+html.mob.eco *,html.mob.eco *::before,html.mob.eco *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;box-shadow:none !important;text-shadow:none !important}
+html.mob.eco #mfp .bg{filter:none !important;opacity:.3 !important}
+html.mob.eco #amb{display:none !important}
+html.mob.eco #mfp{background:var(--bg) !important}
+html.mob.eco .view.in>*,html.mob.eco .view.in .row{animation-duration:.22s !important;animation-delay:0s !important}
+
+@media(prefers-reduced-motion:reduce){html.mob #mfp .mt,html.mob #mfp .ms,html.mob #mfp .mb,html.mob #mfp .mx{opacity:1;transform:none}}
+`;
+document.head.appendChild(st);
+/* при смене трека обложка и название мягко «проявляются» */
+const t=document.getElementById('mft'),c=document.getElementById('mfc'),m=t&&t.parentElement;
+if(t&&c)new MutationObserver(()=>{[c,m].forEach(e=>{if(!e)return;e.classList.remove('m30t');void e.offsetWidth;e.classList.add('m30t')})}).observe(t,{childList:true,characterData:true,subtree:true});
+})();
+
 /* ---------- 7. уведомление в шторке и обложка на экране блокировки ---------- */
 try{CFG.mkeys=true;msBind()}catch(e){elog('mobile.js:162',e)}
 const cap=window.Capacitor||{},plug=n=>{try{return (cap.Plugins&&cap.Plugins[n])||(cap.registerPlugin&&cap.registerPlugin(n))}catch(e){return null}};
@@ -179,7 +243,7 @@ function nativeMS(){const P=plug('MediaSession');if(!P||!cur)return;
 setInterval(nativeMS,1000);
 
 /* ---------- 7б. очередь в нативном слое: «дальше/назад» и автопереход работают и когда приложение смахнули ---------- */
-const NQ={N:6,tok:0,sig:'',urls:new Map(),list:[]};
+const NQ={N:14,tok:0,sig:'',urls:new Map(),list:[]};
 /* что будет играть дальше, в порядке воспроизведения; apply() повторяет то, что сделал бы step() */
 function upcoming(){
   const out=[];
@@ -231,7 +295,7 @@ async function npSync(){
   try{NP.setRepeat({one:!!repOn})}catch(e){elog('mobile.js:231',e)}
   npSave();
   const items=[],list=[],me=key(cur);
-  const cand=upcoming().slice(0,NQ.N+3);
+  const cand=upcoming().slice(0,NQ.N+5);
   const urls=cand.map(e=>{const pr=npUrl(e.t);pr.catch(e=>elog('mobile.js:235',e));return pr});
   for(let ci=0;ci<cand.length;ci++){
     const e=cand[ci];
@@ -245,6 +309,9 @@ async function npSync(){
   if(!items.length){NQ.list=[];try{await NP.setQueue({currentId:me,items:[]})}catch(x){elog('mobile.js:245',x)}}
 }
 setInterval(npSync,1500);
+/* свернули/развернули приложение: проверяем, что в нативной очереди хватает треков */
+document.addEventListener('visibilitychange',()=>{NQ.sig='';npSync()});
+try{const A=plug('App');A&&A.addListener&&A.addListener('appStateChange',()=>{NQ.sig='';npSync()})}catch(e){elog('mobile.js:bg',e)}
 /* показать в интерфейсе трек, который плеер включил сам (или который играл до перезапуска) */
 function showCur(t){
   cur=t;mode='audio';chainFor=null;fadeReset();volFor(t);setMeta(t);mark();qRender();
@@ -258,6 +325,8 @@ audio.onItem=id=>{
   L.recent=[t,...L.recent.filter(x=>key(x)!==key(t))].slice(0,20);store.set('recent',L.recent.map(strip));
   if(!radio||idx>=queue.length-1)recommend(t);
   setPlaying(true);
+  /* сразу пополняем очередь плеера: таймеры в фоне Android сильно замедляет, а событие от плеера приходит всегда */
+  npSync();
 };
 /* приложение открыли заново, а музыка всё это время играла в сервисе: подхватываем трек и очередь */
 (async()=>{
@@ -297,12 +366,22 @@ async function sendReport(){
 }
 
 /* таймер сна */
-const SLP=[0,10,15,30,45,60,90];let slpI=0,slpEnd=0,slpT=0;
-const slpLabel=()=>slpI?`${SLP[slpI]} мин${slpEnd?', осталось '+Math.max(1,Math.ceil((slpEnd-Date.now())/6e4)):''}`:'Выкл';
+const SLP=[0,10,15,30,45,60,90,-1];let slpI=0,slpEnd=0,slpT=0,slpBase=null;
+const slpLabel=()=>!slpI?'Выкл':SLP[slpI]<0?'До конца трека':`${SLP[slpI]} мин${slpEnd?', осталось '+Math.max(1,Math.ceil((slpEnd-Date.now())/6e4)):''}`;
+function slpRestore(){if(slpBase!=null){try{audio.volume=slpBase}catch(e){elog('mobile.js:sl',e)}slpBase=null}}
+function slpStop(){
+  slpI=0;slpEnd=0;clearInterval(slpT);
+  try{pauseAll()}catch(e){elog('mobile.js:304',e)}try{audio.pause()}catch(e){elog('mobile.js:304',e)}try{playing&&$('#pp').click()}catch(e){elog('mobile.js:304',e)}
+  setTimeout(slpRestore,900)}
+/* таймер сна: звук плавно затихает последние 15 секунд; «до конца трека» останавливает после текущего */
 function slpSet(i){
-  slpI=i;clearTimeout(slpT);slpEnd=0;
-  if(i){slpEnd=Date.now()+SLP[i]*6e4;slpT=setTimeout(()=>{slpI=0;slpEnd=0;try{pauseAll()}catch(e){elog('mobile.js:304',e)}try{audio.pause()}catch(e){elog('mobile.js:304',e)}try{playing&&$('#pp').click()}catch(e){elog('mobile.js:304',e)}},SLP[i]*6e4)}
-}
+  clearInterval(slpT);slpRestore();slpI=i;slpEnd=0;if(!i)return;
+  if(SLP[i]>0)slpEnd=Date.now()+SLP[i]*6e4;
+  slpT=setInterval(()=>{
+    const left=SLP[slpI]>0?(slpEnd-Date.now())/1000:(isFinite(audio.duration)?audio.duration-audio.currentTime:99);
+    if(left<=.3){slpStop();return}
+    if(left<15){if(slpBase==null)slpBase=audio.volume;audio.volume=slpBase*Math.max(0,left/15)}
+  },400)}
 /* автокэш: избранные треки из текущей и ближайшей очереди сохраняются офлайн сами, пока есть Wi-Fi */
 let acBusy=false;
 async function autoCache(){
@@ -325,7 +404,7 @@ async function autoCache(){
 setInterval(autoCache,60e3);
 
 /* автосинхронизация (работает, когда в Настройки → Облако задан код): тянем при запуске, отправляем после изменений */
-['npq','sccid','syn_at','bgbest'].forEach(k=>SYN_SKIP.add(k));
+['npq','sccid','syn_at','bgbest','dlts'].forEach(k=>SYN_SKIP.add(k));
 let synDirty=false,synReady=false,synBusy=false;
 {const s0=store.set;store.set=function(k,v){s0.call(store,k,v);if(!SYN_SKIP.has(k))synDirty=true}}
 const synOk=()=>{try{synUrl();return CFG.autosync!==false}catch(e){return false}};
@@ -351,7 +430,11 @@ setInterval(async()=>{
 /* строки в настройках */
 {const o=SECH.ply;if(o)SECH.ply=function(){
   return o.apply(this,arguments)+`<h3 class="gt">Сон и поддержка</h3>`+gp(
-    `<div class="srow"><div><b>Таймер сна</b><span>Музыка остановится через выбранное время</span></div><button class="btn" data-act="sleep">${slpLabel()}</button></div>`
+    `<div class="srow"><div><b>Экономный режим</b><span>Без размытий и больших теней, проще фон: легче для слабых телефонов</span></div><button class="btn" data-act="eco">${CFG.eco?'Вкл':'Выкл'}</button></div>`
+   +`<div class="srow"><div><b>Плавные переходы между треками</b><span>Конец трека плавно затихает, следующий плавно начинается</span></div><button class="btn" data-act="fade">${CFG.fade?'Вкл':'Выкл'}</button></div>`
+   +`<div class="srow"><div><b>Пропуск тишины</b><span>Длинные паузы в треках пропускаются</span></div><button class="btn" data-act="skipsil">${CFG.skipsil?'Вкл':'Выкл'}</button></div>`
+   +`<div class="srow"><div><b>Скачать очередь офлайн</b><span>Сохранит текущий и ближайшие 25 треков; старше 30 дней удаляются сами (кроме избранного)</span></div><button class="btn" data-act="dlq">Скачать</button></div>`
+   +    `<div class="srow"><div><b>Таймер сна</b><span>Музыка остановится через выбранное время</span></div><button class="btn" data-act="sleep">${slpLabel()}</button></div>`
    +`<div class="srow"><div><b>Автокэш избранного</b><span>Любимые треки сохраняются офлайн сами, только по Wi-Fi</span></div><button class="btn" data-act="autocache">${CFG.autocache===false?'Выкл':'Вкл'}</button></div>`
    +`<div class="srow"><div><b>Автосинхронизация</b><span>Избранное, плейлисты и настройки обновляются между устройствами (нужен код в разделе «Облако»)</span></div><button class="btn" data-act="autosync">${CFG.autosync===false?'Выкл':'Вкл'}</button></div>`
    +`<div class="srow"><div><b>Сообщить об ошибке</b><span>Отправит журнал последних ошибок и источников звука</span></div><button class="btn" data-act="bugrep">Отправить</button></div>`)}}
@@ -361,6 +444,10 @@ document.addEventListener('click',e=>{
   if(k==='sleep'){slpSet((slpI+1)%SLP.length);a.textContent=slpLabel()}
   else if(k==='autocache'){CFG.autocache=CFG.autocache===false;try{applyCfg()}catch(x){elog('mobile.js:362',x)}a.textContent=CFG.autocache===false?'Выкл':'Вкл'}
   else if(k==='autosync'){CFG.autosync=CFG.autosync===false;try{applyCfg()}catch(x){elog('mobile.js:363',x)}a.textContent=CFG.autosync===false?'Выкл':'Вкл'}
+  else if(k==='eco'){CFG.eco=!CFG.eco;try{saveCfg()}catch(x){elog('mobile.js:eco',x)}applyEco();a.textContent=CFG.eco?'Вкл':'Выкл'}
+  else if(k==='fade'){CFG.fade=!CFG.fade;try{saveCfg()}catch(x){elog('mobile.js:fade',x)}applyNative();a.textContent=CFG.fade?'Вкл':'Выкл'}
+  else if(k==='skipsil'){CFG.skipsil=!CFG.skipsil;try{saveCfg()}catch(x){elog('mobile.js:sil',x)}applyNative();a.textContent=CFG.skipsil?'Вкл':'Выкл'}
+  else if(k==='dlq'){dlQueue(a)}
   else if(k==='bugrep'){a.textContent='Отправляю…';sendReport().then(m=>{a.textContent=m}).catch(x=>{a.textContent='Не вышло: '+x.message})}
   else return;
   e.stopPropagation();
@@ -423,5 +510,65 @@ function mBack(){
   return false}
 window.__mBack=mBack;
 try{const AP=plug('App');if(AP&&AP.addListener)AP.addListener('backButton',()=>{if(!mBack()){try{AP.minimizeApp()}catch(e){elog('mobile.js:425',e)}}})}catch(e){elog('mobile.js:425',e)}
+/* ---------- 3.0: экономный режим, плавные переходы, офлайн-очередь, жесты, предзагрузка ---------- */
+function applyEco(){document.documentElement.classList.toggle('eco',!!CFG.eco)}
+if(CFG.eco===undefined){ /* один раз выбираем по железу, дальше решает пользователь */
+  CFG.eco=!!((navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
+  try{saveCfg()}catch(e){elog('mobile.js:eco0',e)}}
+applyEco();
+function applyNative(){try{if(NP){NP.setFade&&NP.setFade({ms:CFG.fade?3000:0});NP.setSkipSilence&&NP.setSkipSilence({on:!!CFG.skipsil})}}catch(e){elog('mobile.js:nat',e)}}
+setTimeout(applyNative,1500);
+/* скелетоны вместо «Ищу…/Загружаю…», картинки грузятся лениво */
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){
+  if(n.nodeType!==1)continue;
+  const ps=n.matches&&n.matches('p.st')?[n]:[...n.querySelectorAll?n.querySelectorAll('p.st'):[]];
+  ps.forEach(p=>{if(/^(Ищу|Загружаю)/.test(p.textContent))p.classList.add('sk')});
+  (n.tagName==='IMG'?[n]:[...n.querySelectorAll?n.querySelectorAll('img'):[]]).forEach(i=>{i.loading='lazy';i.decoding='async'})}}).observe(document.body,{childList:true,subtree:true});
+/* iPhone: за 30 секунд до конца заранее готовим следующий трек, чтобы между треками не было паузы */
+const PF={k:'',u:null,w:'',a:new Audio()};PF.a.preload='none';
+setInterval(async()=>{
+  try{
+    if(audio.native||!playing||!cur||mode!=='audio')return;
+    const e=upcoming()[0];if(!e)return;const k=key(e.t);
+    if(PF.k!==k){PF.k=k;PF.w='';PF.u=null;PF.u=await npUrl(e.t).catch(()=>null)}
+    const rem=audio.duration-audio.currentTime;
+    if(PF.u&&PF.w!==k&&rem<30&&/^https?:/i.test(PF.u)&&!/\.m3u8/.test(PF.u)){PF.w=k;PF.a.src=PF.u;PF.a.preload='auto';PF.a.load()}
+  }catch(e){elog('mobile.js:pf',e)}},3000);
+/* скачать очередь офлайн; старое (30 дней, не избранное) чистится само */
+let dqBusy=false;
+async function dlQueue(btn){
+  if(dqBusy)return;
+  const cn=navigator.connection;if(cn&&cn.type==='cellular'&&!confirm('Сейчас мобильная сеть. Скачать очередь и потратить трафик?'))return;
+  dqBusy=true;const list=[cur,...upcoming().slice(0,25).map(e=>e.t)].filter(t=>t&&!t.local);
+  if(!list.length){dqBusy=false;return say('Очередь пуста')}
+  let ok=0,n=0;const ts=store.get('dlts',{});
+  try{
+    for(const t of list){
+      n++;if(btn)btn.textContent=n+'/'+list.length;
+      const k=key(t);
+      if(await dlGet(k).catch(()=>null)){ok++;continue}
+      if((await dlCount())>=(premOn()&&!isPrem()?DL_FREE:300)){say('Достигнут лимит офлайн-треков');break}
+      const u=await npUrl(t);if(!u||!/^https?:/i.test(u))continue;
+      const r=await fetch(u);if(!r.ok)continue;
+      const b=await r.blob();if(b.size<50e3||b.size>60e6)continue;
+      await dlPut(k,b);NQ.urls.delete(k);ts[k]=Date.now();ok++}
+    store.set('dlts',ts);say('Офлайн: сохранено '+ok+' из '+list.length)
+  }catch(e){elog('mobile.js:dlq',e);say('Не удалось скачать')}
+  finally{dqBusy=false;if(btn)btn.textContent='Скачать'}}
+async function dlClean(){
+  try{const ts=store.get('dlts',{}),fav=new Set(L.fav.map(key)),old=Date.now()-30*864e5;let ch=false;
+    for(const k of Object.keys(ts))if(ts[k]<old&&!fav.has(k)){await dlDel(k).catch(()=>{});delete ts[k];ch=true}
+    if(ch)store.set('dlts',ts)}catch(e){elog('mobile.js:dlc',e)}}
+setTimeout(dlClean,20e3);
+/* свайп влево по треку в списке: «играть следом» */
+(()=>{let r=null,sx=0,sy=0,dx=0,lock=0,blk=0;const root=document.getElementById('page')||document.body;
+  root.addEventListener('touchstart',e=>{const w=e.target.closest&&e.target.closest('.row[data-l]');if(!w||e.touches.length>1){r=null;return}r=w;const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;lock=0},{passive:true});
+  root.addEventListener('touchmove',e=>{if(!r)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
+    if(!lock){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.6)lock=1;else if(Math.abs(dy)>10){r=null;return}}
+    if(lock&&dx<0){r.style.transition='none';r.style.transform=`translateX(${Math.max(dx,-150)*.6}px)`;r.style.background=dx<-90?'rgba(120,120,255,.22)':''}},{passive:true});
+  root.addEventListener('touchend',()=>{if(!r)return;const w=r;r=null;w.style.transition='';w.style.transform='';w.style.background='';
+    if(lock&&dx<-90){blk=Date.now();const t=(L[w.dataset.l]||[])[+w.dataset.i];if(t){enqueue(t,true);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){elog('mobile.js:vib',e)}}}});
+  document.addEventListener('click',e=>{if(Date.now()-blk<350){e.stopImmediatePropagation();e.preventDefault()}},true)})();
+
 setTimeout(()=>webUpdate(false),1200);
 })();

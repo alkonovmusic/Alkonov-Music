@@ -29,6 +29,34 @@ import androidx.media3.session.MediaSessionService;
 public class PlaybackService extends MediaSessionService {
   public interface Hook { void onRemote(String action); }
 
+  static volatile float baseVol = 1f;     // громкость, которую задал пользователь (до плавного перехода)
+  static volatile int fadeMs = 0;          // 0 = плавные переходы выключены
+  static volatile boolean skipSilence = false;
+  private final Handler fadeH = new Handler(Looper.getMainLooper());
+  private float lastMul = 1f;
+  private final Runnable fadeTick = new Runnable() {
+    @Override public void run() {
+      try {
+        ExoPlayer p = exo;
+        if (p != null) {
+          int f = fadeMs;
+          if (f > 0 && p.isPlaying()) {
+            long d = p.getDuration(), pos = p.getCurrentPosition();
+            float m = 1f;
+            if (d > 0 && d != C.TIME_UNSET && d - pos < f) m = Math.min(m, Math.max(0f, (d - pos) / (float) f));
+            if (pos < f) m = Math.min(m, Math.max(0.05f, pos / (float) f));
+            p.setVolume(baseVol * m);
+            lastMul = m;
+          } else if (lastMul != 1f) {
+            p.setVolume(baseVol);
+            lastMul = 1f;
+          }
+        }
+      } catch (Throwable t) { }
+      fadeH.postDelayed(this, 200);
+    }
+  };
+
   static volatile Hook hook;       // кто слушает кнопки «дальше/назад» (живая веб-часть приложения)
   static ExoPlayer exo;            // доступ из плагина, только главный поток
   static Runnable pending;         // что сделать, как только плеер создан
@@ -102,6 +130,8 @@ public class PlaybackService extends MediaSessionService {
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
         .build();
+    try { exo.setSkipSilenceEnabled(skipSilence); } catch (Throwable t) { }
+    fadeH.post(fadeTick);
     session = new MediaSession.Builder(this, new Fwd(exo)).build();
     final android.content.Context app = getApplicationContext();
     exo.addListener(new Player.Listener() {
@@ -133,6 +163,7 @@ public class PlaybackService extends MediaSessionService {
 
   @Override
   public void onDestroy() {
+    fadeH.removeCallbacks(fadeTick);
     releaseFx();
     if (session != null) { session.release(); session = null; }
     if (exo != null) { exo.release(); exo = null; }
