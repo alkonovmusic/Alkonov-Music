@@ -18,6 +18,14 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import com.getcapacitor.PermissionState;
+import android.app.Activity;
+import android.content.ComponentName;
+import android.os.Build;
+import android.os.PowerManager;
+import androidx.core.app.NotificationManagerCompat;
 import java.io.File;
 import com.getcapacitor.JSArray;
 import java.io.FileOutputStream;
@@ -28,7 +36,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 
 /** Мост между веб-частью и ExoPlayer из PlaybackService. Все обращения к плееру идут через главный поток. */
-@CapacitorPlugin(name = "AlkPlayer")
+@CapacitorPlugin(name = "AlkPlayer", permissions = { @Permission(strings = { "android.permission.POST_NOTIFICATIONS" }, alias = "notifications") })
 public class AlkPlayerPlugin extends Plugin {
   private final Handler ui = new Handler(Looper.getMainLooper());
   private ExoPlayer attached;
@@ -333,5 +341,69 @@ public class AlkPlayerPlugin extends Plugin {
     if (fs == null || fs.length < 30) return;
     Arrays.sort(fs, Comparator.comparingLong(File::lastModified));
     for (int i = 0; i < fs.length - 29; i++) fs[i].delete();
+  }
+
+  /* ===== фоновый режим: разрешения, которые приложение просит само ===== */
+
+  private JSObject bgStatus() {
+    JSObject r = new JSObject();
+    Context c = getContext();
+    r.put("notifications", NotificationManagerCompat.from(c).areNotificationsEnabled());
+    PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+    r.put("battery", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+    return r;
+  }
+
+  /** Статус: уведомления разрешены и приложение не ограничено батареей. */
+  @PluginMethod
+  public void permStatus(PluginCall call) {
+    call.resolve(bgStatus());
+  }
+
+  /** Системный диалог «Разрешить уведомления» (Android 13+). */
+  @PluginMethod
+  public void requestNotifications(PluginCall call) {
+    if (Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED) {
+      call.resolve(bgStatus());
+      return;
+    }
+    requestPermissionForAlias("notifications", call, "notificationsCallback");
+  }
+
+  @PermissionCallback
+  private void notificationsCallback(PluginCall call) {
+    call.resolve(bgStatus());
+  }
+
+  /** Системный диалог «Разрешить работу в фоне без ограничений». */
+  @PluginMethod
+  public void requestIgnoreBattery(PluginCall call) {
+    Activity a = getActivity();
+    try {
+      Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+      i.setData(Uri.parse("package:" + getContext().getPackageName()));
+      a.startActivity(i);
+    } catch (Exception e) {
+      try { a.startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception ignored) {}
+    }
+    call.resolve(bgStatus());
+  }
+
+  /** Автозапуск на MIUI/Xiaomi; на других телефонах открывает карточку приложения. */
+  @PluginMethod
+  public void openAutostart(PluginCall call) {
+    Activity a = getActivity();
+    try {
+      Intent miui = new Intent();
+      miui.setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+      a.startActivity(miui);
+    } catch (Exception e) {
+      try {
+        Intent d = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        d.setData(Uri.parse("package:" + getContext().getPackageName()));
+        a.startActivity(d);
+      } catch (Exception ignored) {}
+    }
+    call.resolve();
   }
 }

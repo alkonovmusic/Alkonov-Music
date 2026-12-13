@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const f = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
 if (!fs.existsSync(f)) { console.log('android-perms: манифест не найден, пропускаю'); process.exit(0); }
 let x = fs.readFileSync(f, 'utf8');
-const need = ['POST_NOTIFICATIONS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK'];
+const need = ['POST_NOTIFICATIONS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'];
 const add = need.filter(p => !x.includes('android.permission.' + p)).map(p => '    <uses-permission android:name="android.permission.' + p + '" />\n').join('');
 if (add) { x = x.replace(/<\/manifest>/, add + '</manifest>'); fs.writeFileSync(f, x); }
 console.log('android-perms: готово' + (add ? ' (разрешения добавлены)' : ' (уже были)'));
